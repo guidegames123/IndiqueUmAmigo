@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Indique um Amigo</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    input, button { margin: 5px 0; padding: 8px; width: 250px; }
+    button { width: 260px; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { margin: 5px 0; background: #f4f4f4; padding: 8px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Indique um Amigo</h1>
+
+  <form id="formIndicacao">
+    <input type="text" name="nome" placeholder="Nome" required><br>
+    <input type="email" name="email" placeholder="E-mail" required><br>
+    <input type="text" name="telefone" placeholder="Telefone" required><br>
+    <button type="submit">Enviar Indicação</button>
+  </form>
+
+  <h2>Indicações</h2>
+  <ul id="lista"></ul>
+
+  <script>
+    const baseUrl = 'http://127.0.0.1:8000/api';
+    const form = document.getElementById('formIndicacao');
+    const lista = document.getElementById('lista');
+
+    // Envio do formulário
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dados = Object.fromEntries(new FormData(form));
+
+      try {
+        const resp = await fetch(`${baseUrl}/indicar`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(dados)
+        });
+
+        // Se o servidor retornar erro, mostra no console
+        if (!resp.ok) {
+          const erroTexto = await resp.text();
+          console.error('Erro no servidor:', resp.status, erroTexto);
+          alert('Erro ao enviar a indicação. Verifique o console.');
+          return;
+        }
+
+        const json = await resp.json();
+        alert(json.message || 'Indicação cadastrada com sucesso!');
+        form.reset();
+        carregarIndicacoes();
+
+      } catch (err) {
+        console.error('Erro de rede ou JSON inválido:', err);
+        alert('Falha ao enviar a indicação.');
+      }
+    });
+
+    // Carregar lista de indicações
+    async function carregarIndicacoes() {
+      try {
+        const resp = await fetch(`${baseUrl}/indicacoes`);
+        if (!resp.ok) throw new Error(`Erro ${resp.status}`);
+        const indicacoes = await resp.json();
+        lista.innerHTML = indicacoes.length
+          ? indicacoes.map(i => `<li>${i.nome} - ${i.email} - ${i.telefone}</li>`).join('')
+          : '<li>Nenhuma indicação cadastrada.</li>';
+      } catch (err) {
+        console.error('Erro ao carregar indicações:', err);
+        lista.innerHTML = '<li>Erro ao carregar lista.</li>';
+      }
+    }
+
+    carregarIndicacoes();
+  </script>
+</body>
+</html>
